@@ -55,21 +55,23 @@ try {
     await main.getByText('在其他应用中点击一下，分析鼠标所在的屏幕').waitFor();
     assert.equal(requests.length, 0);
     // Keep the app's main window and the native Windows fixture on the same display, without overlap at the click point.
-    const fixtureOpening = app.waitForEvent('window');
-    const point = await app.evaluate(async ({ BrowserWindow, screen }, label) => {
+    const { id: fixtureId, point } = await app.evaluate(async ({ BrowserWindow, screen }, label) => {
         const area = screen.getPrimaryDisplay().workArea;
         const main = BrowserWindow.getAllWindows().find(window => /\/renderer\/index\.html$/.test(window.webContents.getURL()));
         const mainWidth = Math.min(650, area.width - 100);
         main.setBounds({ x: area.x, y: area.y, width: mainWidth, height: Math.min(450, area.height - 90) });
         const bounds = { x: area.x + Math.max(300, area.width - 480), y: area.y + 50, width: 460, height: 250 };
-        const fixture = new BrowserWindow({ ...bounds, title: 'Windows screen analysis fixture', alwaysOnTop: true });
+        const fixture = new BrowserWindow({ ...bounds, show: false, title: 'Windows screen analysis fixture' });
         await fixture.loadURL(`data:text/html,${encodeURIComponent(`<html><body style="font:28px Arial;background:white;color:black"><div style="padding:32px">${label}</div></body></html>`)}`);
-        return screen.dipToScreenPoint({ x: bounds.x + 365, y: bounds.y + 142 });
+        if ((await fixture.webContents.executeJavaScript('document.body.innerText')).trim() !== label) {
+            throw new Error('The Windows click fixture did not render');
+        }
+        fixture.setAlwaysOnTop(true, 'screen-saver');
+        fixture.show();
+        fixture.focus();
+        return { id: fixture.id, point: screen.dipToScreenPoint({ x: bounds.x + 365, y: bounds.y + 142 }) };
     }, marker);
-    const fixture = await fixtureOpening;
-    await fixture.getByText(marker).waitFor();
-    await fixture.bringToFront();
-    await new Promise(resolve => setTimeout(resolve, 750));
+    console.log('Clicked display fixture is visible; requesting a native mouse click.');
     await promisify(execFile)('pwsh.exe', ['-NoProfile', '-File', fileURLToPath(new URL('./click-test.ps1', import.meta.url)), '-X', String(point.x), '-Y', String(point.y)]);
     let status;
     for (let i = 0; i < 32; i++) {
@@ -83,7 +85,7 @@ try {
     assert.match(image.image_url.url, /^data:image\/jpeg;base64,/);
     assert.ok(Buffer.from(image.image_url.url.split(',')[1], 'base64').length > 1000);
     await main.getByRole('button', { name: '停止读屏', exact: true }).click();
-    await fixture.close();
+    await app.evaluate(({ BrowserWindow }, id) => { BrowserWindow.fromId(id)?.close(); }, fixtureId);
 
     const png = await main.evaluate(label => {
         const canvas = document.createElement('canvas');
