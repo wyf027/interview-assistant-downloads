@@ -6,7 +6,6 @@
   <img src="docs/images/badges/macos.svg" alt="macOS 12 及以上">
   <img src="docs/images/badges/windows.svg" alt="Windows 10 和 11，x64">
   <img src="docs/images/badges/electron.svg" alt="Electron 41">
-  <img src="docs/images/badges/version.svg" alt="版本 0.2.0-beta.2">
 </p>
 <p align="center">
   <a href="#下载安装">下载安装</a> · <a href="#页面预览">页面预览</a> · <a href="#功能">功能</a> · <a href="#快速开始">快速开始</a> · <a href="#验证与许可">验证与许可</a>
@@ -19,9 +18,9 @@
 | 系统 | 安装包 | 安装方法 |
 | --- | --- | --- |
 | **Windows 10 / 11（x64）** | [下载 .exe](https://github.com/wyf027/interview-assistant-downloads/releases/download/v0.2.0-beta.2-question-bank/InterviewAssistant-0.2.0-beta.2-win-x64-setup.exe) | 双击安装，再从「开始」菜单打开 |
-| **macOS 12 或更新版本（Apple 芯片）** | [下载 .dmg](https://github.com/wyf027/interview-assistant-downloads/releases/download/v0.2.0-beta.2-question-bank/InterviewAssistant-0.2.0-beta.2-mac-arm64.dmg) | 打开镜像，将「面试助手」拖到「应用程序」 |
+| **macOS 12 或更新版本（Apple 芯片）** | [下载 macOS 读屏试用版 .dmg](https://github.com/wyf027/interview-assistant-downloads/releases/download/v0.2.0-beta.3-macos-reader/InterviewAssistant-0.2.0-beta.3-mac-arm64.dmg) | 打开镜像，将「面试助手」拖到「应用程序」 |
 
-[发布说明与 SHA-256 校验文件](https://github.com/wyf027/interview-assistant-downloads/releases/tag/v0.2.0-beta.2-question-bank)
+[macOS 发布说明与 SHA-256](https://github.com/wyf027/interview-assistant-downloads/releases/tag/v0.2.0-beta.3-macos-reader) · [Windows 发布说明与 SHA-256](https://github.com/wyf027/interview-assistant-downloads/releases/tag/v0.2.0-beta.2-question-bank)
 
 Windows 安装包未进行数字签名，macOS 安装包未经过 Apple 公证。Mac 首次启动如被系统拦截，可查看 [Apple 官方说明](https://support.apple.com/zh-cn/102445)。
 
@@ -54,11 +53,15 @@ Windows 安装包未进行数字签名，macOS 安装包未经过 Apple 公证�
 
 首次打开时，选择「开始配置」→「高级配置与本地模式」。进入主窗口后点「题库」，按职位和主题选题。练题无需 API Key。
 
-### 2. 配置转写和回答
+### 2. 在 Mac 上使用自动读屏
+
+在主窗口回答区选择作答模型并点击「自动读屏」，授权屏幕录制后切到浏览器里的公开模拟题。答案会显示在独立小窗中。可用「框选」读取一次题目。详见 [macOS 读屏使用说明](patches/macos-screen-reader/README.md)。
+
+### 3. 配置转写和回答
 
 在「设置」中选择转写后端和 AI 服务。使用云服务时，填写自己的 API Key。Windows 支持采集系统播放音频。macOS 可在安装 BlackHole 等虚拟音频设备后，将它选为「对方音频输入」。设置好后，点击顶部的「开始」。
 
-### 3. 使用截图问答
+### 4. 使用截图问答
 
 在输入框询问当前屏幕内容，或用截图按钮手动框选。macOS 首次截图时，按系统提示授权「屏幕与系统音频录制」。截图问答需要配置支持图片的模型。
 

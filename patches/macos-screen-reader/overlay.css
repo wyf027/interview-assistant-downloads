@@ -1,0 +1,9 @@
+:root { color-scheme: dark; font: 14px system-ui, sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { padding: 10px 13px; background: rgb(20 25 37 / var(--panel, .92)); color: rgb(245 247 252 / var(--text, 1)); border: 1px solid #7297d0; border-radius: 10px; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 8px; -webkit-app-region: drag; }
+button { font: inherit; color: inherit; background: #25334a; border: 1px solid #60799f; border-radius: 5px; padding: 2px 7px; -webkit-app-region: no-drag; }
+p { margin: 6px 0 0; overflow-wrap: anywhere; }
+#answer { font-size: 16px; line-height: 1.45; white-space: pre-wrap; overflow: auto; max-height: 224px; }
+#message { opacity: .86; }

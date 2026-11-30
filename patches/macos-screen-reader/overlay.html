@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'">
+  <title>读屏参考答案</title>
+  <link rel="stylesheet" href="./overlay.css">
+  <script defer src="./overlay.js"></script>
+</head>
+<body>
+  <main id="panel" aria-live="polite">
+    <header><strong id="title">自动读屏</strong><button type="button" id="stop">停止读屏</button></header>
+    <p id="answer" hidden></p>
+    <p id="message"></p>
+  </main>
+</body>
+</html>

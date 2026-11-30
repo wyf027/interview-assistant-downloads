@@ -1,0 +1,6 @@
+.mac-reader-controls { display: grid; gap: 5px; padding: 6px 9px; border-top: 1px solid var(--border-soft); }
+.mac-reader-actions, .mac-reader-options { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 7px; }
+.mac-reader-actions select { font: inherit; color: inherit; background: var(--surface, transparent); border: 1px solid var(--border-soft); border-radius: 5px; padding: 4px; max-width: 100%; }
+.mac-reader-options label { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; }
+.mac-reader-options input[type='range'] { width: 54px; }
+.mac-reader-status { font-size: 12px; color: var(--text-muted); overflow-wrap: anywhere; }
