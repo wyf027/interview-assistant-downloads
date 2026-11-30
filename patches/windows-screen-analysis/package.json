@@ -1,6 +1,6 @@
 {
   "name": "meeting-copilot",
-  "version": "0.2.0-beta.5",
+  "version": "0.2.0-beta.6",
   "description": "面试助手 Windows 试用版",
   "author": "JWM0203",
   "build": {

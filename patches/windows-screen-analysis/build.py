@@ -11,6 +11,7 @@ import pefile
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "screen-analysis"))
 from build_archive import repack
+from bundle_asr_tools import bundle_asr_tools
 
 
 def update_executable(executable, original, updated):
@@ -50,6 +51,7 @@ def build(app, helper):
     update_executable(executable, previous, digest)
     patched.replace(archive)
     shutil.copyfile(helper, resources / "screen-reader.exe")
+    bundle_asr_tools(resources, "win32")
     print(f"Patched Windows Electron archive: {digest}")
 
 
