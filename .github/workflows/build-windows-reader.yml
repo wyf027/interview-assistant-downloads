@@ -75,7 +75,7 @@ jobs:
           if (-not $installer) { throw 'The Windows installer was not generated' }
           "READER_INSTALLER=$($installer.FullName)" >> $env:GITHUB_ENV
           $digest = (Get-FileHash $installer.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$digest  $($installer.Name)" | Set-Content (Join-Path $installer.Directory.FullName 'SHA256SUMS.txt') -Encoding ascii
+          [IO.File]::WriteAllText((Join-Path $installer.Directory.FullName 'SHA256SUMS.txt'), "$digest  $($installer.Name)`n", [Text.Encoding]::ASCII)
       - name: Install the update and verify the screen reader
         working-directory: patches/windows-screen-analysis
         shell: pwsh

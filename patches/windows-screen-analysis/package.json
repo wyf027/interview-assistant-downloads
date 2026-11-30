@@ -6,7 +6,7 @@
   "build": {
     "appId": "com.jwm0203.meetingcopilot",
     "productName": "面试助手",
-    "electronVersion": "41.0.0",
+    "electronVersion": "41.1.1",
     "directories": { "output": "release", "buildResources": "installer-resources" },
     "win": {
       "artifactName": "InterviewAssistant-${version}-win-${arch}-setup.${ext}",
