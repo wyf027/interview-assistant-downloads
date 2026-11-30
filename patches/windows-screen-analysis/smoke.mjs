@@ -50,7 +50,8 @@ try {
     const main = await openingMain;
     const events = readFileSync(join(profile, 'smoke-evidence.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
     assert.ok(events.some(event => event.nonce === nonce && event.event === 'native-loaded' && event.details.platform === 'win32' && event.details.arch === 'x64'));
-    assert.equal(await app.evaluate(({ app }) => app.getVersion()), '0.2.0-beta.5');
+    const expectedVersion = JSON.parse(readFileSync(new URL('./package.json', import.meta.url))).version;
+    assert.equal(await app.evaluate(({ app }) => app.getVersion()), expectedVersion);
     await main.getByRole('button', { name: '自动读屏', exact: true }).click();
     await main.getByText('在其他应用中点击一下，分析鼠标所在的屏幕').waitFor();
     assert.equal(requests.length, 0);

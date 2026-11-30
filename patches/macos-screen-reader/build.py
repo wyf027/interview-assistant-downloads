@@ -10,6 +10,7 @@ import tempfile
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "screen-analysis"))
 from build_archive import VERSION, repack
+from bundle_asr_tools import bundle_asr_tools
 
 
 def build(original, output):
@@ -23,6 +24,7 @@ def build(original, output):
         patched = archive.with_suffix(".new")
         _, digest = repack(archive, patched, "darwin")
         patched.replace(archive)
+        uv = bundle_asr_tools(resources, "darwin")
         helper = resources / "macos-reader-vision"
         subprocess.run(["xcrun", "swiftc", "-O", "-target", "arm64-apple-macos12.0", str(HERE / "reader.swift"), "-o", str(helper)], check=True)
         plist = app / "Contents/Info.plist"
@@ -31,7 +33,8 @@ def build(original, output):
         metadata["CFBundleVersion"] = VERSION
         metadata["ElectronAsarIntegrity"]["Resources/app.asar"]["hash"] = digest
         plist.write_bytes(plistlib.dumps(metadata, sort_keys=False))
-        subprocess.run(["codesign", "--force", "--sign", "-", str(helper)], check=True)
+        for executable in (helper, uv):
+            subprocess.run(["codesign", "--force", "--sign", "-", str(executable)], check=True)
         subprocess.run(["codesign", "--force", "--sign", "-", str(app)], check=True)
         subprocess.run(["codesign", "--verify", "--deep", "--strict", str(app)], check=True)
         app.rename(output)

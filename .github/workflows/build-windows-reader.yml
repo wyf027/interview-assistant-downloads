@@ -92,10 +92,12 @@ jobs:
           $env:READER_QA_EXECUTABLE = $exe
           npm install --no-save --package-lock=false --no-audit --no-fund --ignore-scripts playwright@1.56.1
           if ($LASTEXITCODE -ne 0) { throw 'Unable to install Playwright' }
-          node --test ../screen-analysis/question.test.cjs
+          node --test ../screen-analysis/question.test.cjs ../screen-analysis/asr-environment.test.cjs
           if ($LASTEXITCODE -ne 0) { throw 'Question formatting regression failed' }
           node smoke.mjs
           if ($LASTEXITCODE -ne 0) { throw 'Windows screen analysis smoke test failed' }
+          node ../screen-analysis/asr-environment.smoke.cjs (Join-Path $env:READER_BASE_APP 'resources')
+          if ($LASTEXITCODE -ne 0) { throw 'Windows cold ASR setup verification failed' }
       - uses: actions/upload-artifact@v4
         with:
           name: windows-x64-reader-installer

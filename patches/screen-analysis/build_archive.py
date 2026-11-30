@@ -7,7 +7,7 @@ import shutil
 import struct
 
 HERE = Path(__file__).resolve().parent
-VERSION = "0.2.0-beta.5"
+VERSION = "0.2.0-beta.6"
 BLOCK_SIZE = 4 * 1024 * 1024
 MAC_BASELINE_HASH = "f1096b173b6aa0f1a585901b7c2f47ba7c1cde2f8dfcab58e0551b5e79307a0a"
 RENDERERS = {"darwin": "index-CsaS3Gwe.js", "win32": "index-Dipufj3P.js"}
@@ -43,7 +43,102 @@ def replace_once(text, old, new):
     return text.replace(old, new, 1)
 
 
-def update_main(source):
+def update_asr_main(source, platform):
+    if platform == "win32":
+        source = replace_once(source, 'function pythonCandidates(appRoot, platform = process.platform, explicit = process.env.MC_FUNASR_PYTHON) {',
+                               'function pythonCandidates(appRoot, platform = process.platform, explicit = process.env.MC_FUNASR_PYTHON, userDataRoot) {')
+        source = replace_once(source, '    explicit,\n    venv,\n    ...platform === "win32" ? [DEFAULT_PYTHON,',
+                               '    explicit,\n    userDataRoot ? j(userDataRoot, ".venv", "Scripts", "python.exe") : void 0,\n    venv,\n    ...platform === "win32" ? [DEFAULT_PYTHON,')
+        source = replace_once(source, 'class FunasrSidecar {\n  proc = null;', '''class FunasrSidecar {
+  constructor(userDataRoot) { this.userDataRoot = userDataRoot; }
+  proc = null;''')
+        source = replace_once(source, '  const sidecar = new FunasrSidecar();',
+                               '  const sidecar = new FunasrSidecar(electron.app.isPackaged ? electron.app.getPath("userData") : void 0);')
+        candidates = 'isMoss ? mossPythonCandidates(appRoot) : pythonCandidates(appRoot, void 0, void 0, this.userDataRoot)'
+        fallback = 'resolvePython(candidates)'
+        original_selection = '''    const python = await resolvePython(
+      isMoss ? mossPythonCandidates(appRoot) : pythonCandidates(appRoot)
+    );'''
+    else:
+        candidates = 'this.getPythonCandidates(appRoot, modelArg)'
+        fallback = 'resolvePython(candidates, canRunPython, isMoss ? "MC_MOSS_PYTHON" : "MC_FUNASR_PYTHON")'
+        original_selection = '''    const python = await resolvePython(
+      this.getPythonCandidates(appRoot, modelArg),
+      canRunPython,
+      isMoss ? "MC_MOSS_PYTHON" : "MC_FUNASR_PYTHON"
+    );'''
+    source = replace_once(source, 'const READY_TIMEOUT_MS = 15 * 6e4;', '''const READY_TIMEOUT_MS = 15 * 6e4;
+const { LocalAsrSetupError, resolveFunasrEnvironment } = require("./screen-reader/asr-environment.cjs");''')
+    source = replace_once(source, '  async ensureRunning(port, appRoot, model) {',
+                           '  async ensureRunning(port, appRoot, model, onSetup) {')
+    source = replace_once(source, 'this.spawnAndWait(port, appRoot, requestedModel).finally',
+                           'this.spawnAndWait(port, appRoot, requestedModel, onSetup).finally')
+    source = replace_once(source, '  async spawnAndWait(port, appRoot, modelArg) {',
+                           '  async spawnAndWait(port, appRoot, modelArg, onSetup) {')
+    source = replace_once(source, original_selection, f'''    const candidates = {candidates};
+    let python;
+    if (isMoss || !onSetup) {{
+      python = await {fallback};
+    }} else {{
+      const controller = new AbortController();
+      this.provisioning = controller;
+      try {{
+        python = await resolveFunasrEnvironment({{
+          appRoot, userDataRoot: this.userDataRoot, candidates, signal: controller.signal, onSetup,
+          pythonCommand: typeof sidecarPythonCommand === "function" ? sidecarPythonCommand : (file, args) => ({{ file, args }})
+        }});
+        controller.signal.throwIfAborted();
+      }} finally {{
+        this.provisioning = null;
+      }}
+    }}''')
+    source = replace_once(source, '  async stop() {\n    const p = this.proc;\n    this.proc = null;\n    this.modelArg = null;',
+                           '  async stop() {\n    this.provisioning?.abort();\n    const p = this.proc;\n    this.proc = null;\n    this.modelArg = null;')
+    source = replace_once(source, '  async function startAsr() {\n    const opts = buildAsrOptions();', '''  let localAsrSetup = { kind: "local-asr-setup", phase: "idle" };
+  function notifyLocalAsrSetup(phase, stage) {
+    localAsrSetup = { kind: "local-asr-setup", phase, stage };
+    win?.webContents.send(IPC.asrEvent, localAsrSetup);
+  }
+  async function startAsr(revision) {
+    const opts = buildAsrOptions();
+    const manageLocal = settings.data.asr.backend === "local-realtime" && sidecarModelArg(opts.cloud?.model) !== "moss";
+    const reportSetup = manageLocal ? (stage) => {
+      if (!quitting && revision === asrRestartRevision) notifyLocalAsrSetup("loading", stage);
+    } : undefined;
+    if (manageLocal) notifyLocalAsrSetup("loading", "check");
+    else if (localAsrSetup.phase !== "idle") notifyLocalAsrSetup("idle");''')
+    source = replace_once(source, 'await sidecar.ensureRunning(port, getResourceRoot(), opts.cloud?.model);',
+                           'await sidecar.ensureRunning(port, getResourceRoot(), opts.cloud?.model, reportSetup);')
+    source = replace_once(source, '      } catch (e) {\n        const message = T().sidecarFail(e.message);', '''      } catch (e) {
+        if (quitting || revision !== asrRestartRevision) return;
+        if (manageLocal && e instanceof LocalAsrSetupError) {
+          notifyLocalAsrSetup("failed", e.stage);
+          recordDiagnosticError("sidecar", e.message);
+          return;
+        }
+        if (localAsrSetup.phase !== "idle") notifyLocalAsrSetup("idle");
+        const message = T().sidecarFail(e.message);''')
+    source = replace_once(source, '    asr.start(opts);\n  }\n  function scheduleAsrRestart() {', '''    if (quitting || revision !== asrRestartRevision) return;
+    if (localAsrSetup.phase !== "idle") notifyLocalAsrSetup("idle");
+    asr.start(opts);
+  }
+  function scheduleAsrRestart() {
+    sidecar.provisioning?.abort();''')
+    source = replace_once(source, 'await startAsr();', 'await startAsr(revision);')
+    return replace_once(source, 'electron.ipcMain.handle(IPC.asrReplay, () => ({ ready: asr.lastReady, status: asr.lastStatus }));',
+                        '''electron.ipcMain.handle(IPC.asrReplay, () => ({ ready: asr.lastReady, status: asr.lastStatus, localSetup: localAsrSetup }));
+    electron.ipcMain.handle("asr:retry-local-setup", (event) => {
+      if (!win || win.isDestroyed() || event.sender !== win.webContents ||
+          event.senderFrame !== win.webContents.mainFrame || localAsrSetup.phase !== "failed" ||
+          settings.data.asr.backend !== "local-realtime") return false;
+      notifyLocalAsrSetup("loading", "check");
+      scheduleAsrRestart();
+      return true;
+    });''')
+
+
+def update_main(source, platform):
+    source = update_asr_main(source, platform)
     source = replace_once(source, 'electron.ipcMain.handle(IPC.regionPick, async () => {',
                           'async function pickRegion(forReader = false) {')
     source = replace_once(source, 'const disp = electron.screen.getPrimaryDisplay();',
@@ -76,6 +171,7 @@ def update_main(source):
 
 def update_preload(source):
     return replace_once(source, '  platform: process.platform,', '''  platform: process.platform,
+  retryLocalAsrSetup: () => electron.ipcRenderer.invoke("asr:retry-local-setup"),
   reader: {
     start: (manual, mode) => electron.ipcRenderer.invoke("screen-reader:start", manual === true, mode === "local" ? "local" : "configured"),
     stop: () => electron.ipcRenderer.invoke("screen-reader:stop"),
@@ -91,6 +187,32 @@ def update_preload(source):
 
 
 def update_renderer(source):
+    source = replace_once(source, '  health,\n  onOpenHealth\n})', '  health,\n  onOpenHealth,\n  localAsrSetup\n})')
+    source = replace_once(source, 'asr.phase === "loading" && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "tag tag-wait", children: t.status.state.loading }),',
+        '''localAsrSetup?.phase === "loading" && jsxRuntimeExports.jsx("span", {
+        className: "tag tag-wait", role: "status", children: t.uiLang === "en" ? "Preparing local transcription…" : "正在初始化本地转写…"
+      }),
+      localAsrSetup?.phase === "failed" && jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+        jsxRuntimeExports.jsx("span", { className: "tag tag-err", role: "status",
+          children: t.uiLang === "en" ? "Local setup incomplete. Check network and storage." : "本地转写初始化未完成，请检查网络与磁盘空间" }),
+        jsxRuntimeExports.jsx("button", { className: "btn", type: "button", onClick: () => void window.mc.retryLocalAsrSetup(),
+          children: t.uiLang === "en" ? "Retry setup" : "重试初始化" })
+      ] }),
+      asr.phase === "loading" && localAsrSetup?.phase !== "loading" && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "tag tag-wait", children: t.status.state.loading }),''')
+    source = replace_once(source, '  const [capturing, setCapturing] = reactExports.useState(false);',
+        '  const [localAsrSetup, setLocalAsrSetup] = reactExports.useState(null);\n  const [capturing, setCapturing] = reactExports.useState(false);')
+    source = replace_once(source, '    const handleAsrEvent = (ev) => {\n      setAsr(', '''    const handleAsrEvent = (ev) => {
+      if (ev.kind === "local-asr-setup") {
+        setLocalAsrSetup(ev);
+        if (ev.phase !== "idle") {
+          setAsr((s) => ({ ...clearError(s, "engine"), phase: ev.phase === "failed" ? "idle" : "loading", workerState: "loading" }));
+        }
+        return;
+      }
+      setAsr(''')
+    source = replace_once(source, 'void window.mc.asrReplay().then(({ ready, status }) => {\n      if (ready) handleAsrEvent(ready);\n      if (status) handleAsrEvent(status);',
+        'void window.mc.asrReplay().then(({ ready, status, localSetup }) => {\n      if (ready) handleAsrEvent(ready);\n      if (status) handleAsrEvent(status);\n      if (localSetup) handleAsrEvent(localSetup);')
+    source = replace_once(source, '          onOpenHealth: ', '          localAsrSetup,\n          onOpenHealth: ')
     source = replace_once(source, 'function AnswerSession({',
         '''import { createReaderControls } from "./screen-reader-controls.mjs";
 const ReaderControls = createReaderControls(reactExports, jsxRuntimeExports.jsx, jsxRuntimeExports.jsxs);
@@ -131,14 +253,14 @@ def repack(original, output, platform):
                             '  <link rel="stylesheet" href="./assets/screen-reader-controls.css">\n  </head>')
         changes = {
             "package.json": json.dumps(package).encode(),
-            "out/main/index.js": update_main(read("out/main/index.js")).encode(),
+            "out/main/index.js": update_main(read("out/main/index.js"), platform).encode(),
             "out/preload/index.js": update_preload(read("out/preload/index.js")).encode(),
             renderer: update_renderer(read(renderer)).encode(),
             "out/renderer/index.html": page.encode(),
             "out/renderer/assets/screen-reader-controls.mjs": (HERE / "controls.mjs").read_bytes(),
             "out/renderer/assets/screen-reader-controls.css": (HERE / "controls.css").read_bytes(),
         }
-        for name in ("reader-main.cjs", "question.cjs", "overlay-preload.cjs", "overlay.html", "overlay.js", "overlay.css"):
+        for name in ("reader-main.cjs", "question.cjs", "asr-environment.cjs", "overlay-preload.cjs", "overlay.html", "overlay.js", "overlay.css"):
             changes[f"out/main/screen-reader/{name}"] = (HERE / name).read_bytes()
         for name, data in changes.items():
             table, key = entry_table(tree, name)
