@@ -7,9 +7,18 @@ on:
       - 'patches/screen-analysis/**'
       - 'patches/windows-screen-analysis/**'
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the verified Windows installer from main
+        type: boolean
+        default: false
 
 permissions:
   contents: read
+
+concurrency:
+  group: windows-screen-reader-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   windows:
@@ -96,3 +105,29 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
+
+  publish:
+    needs: windows
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-x64-reader-installer
+          path: release
+      - name: Verify and publish the Windows release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(jq -er .version patches/windows-screen-analysis/package.json)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$ ]]
+          installer="InterviewAssistant-${version}-win-x64-setup.exe"
+          (cd release && sha256sum --strict -c SHA256SUMS.txt)
+          gh release create "v${version}-windows-reader" "release/$installer" release/SHA256SUMS.txt \
+            --target "$GITHUB_SHA" --prerelease --title "面试助手 ${version} · Windows 单击分析屏幕" \
+            --notes-file patches/windows-screen-analysis/RELEASE.md

@@ -40,17 +40,28 @@ function runOcr(input, signal) {
     });
 }
 
-function monitorClicks(signal, onClick, onExit) {
+function monitorClicks(signal, onReady, onClick, onExit) {
     const child = spawnReader('watch-clicks', { signal, stdio: ['pipe', 'pipe', 'ignore'] });
+    let ready = false;
+    const startup = setTimeout(() => { if (!signal.aborted) onExit(); }, 15000);
     child.on('error', () => {});
-    child.once('close', () => { if (!signal.aborted) onExit(); });
+    child.once('close', () => {
+        clearTimeout(startup);
+        if (!signal.aborted) onExit();
+    });
     child.stdin.on('error', () => {});
     const lines = createInterface({ input: child.stdout, crlfDelay: Infinity });
     lines.on('line', (line) => {
         if (signal.aborted) return;
         try {
-            const point = JSON.parse(line);
-            if (Number.isFinite(point.x) && Number.isFinite(point.y)) onClick(point);
+            const event = JSON.parse(line);
+            if (event.ready === true && !ready) {
+                ready = true;
+                clearTimeout(startup);
+                onReady();
+            } else if (ready && Number.isFinite(event.x) && Number.isFinite(event.y)) {
+                onClick(event);
+            }
         } catch { /* An invalid event should not stop scanning. */ }
     });
 }
@@ -306,12 +317,16 @@ function registerReader({ electron, mainWindow, ensurePermission, pickRegion, co
                 publishQuestion(job, question);
             } else {
                 overlay = createOverlay();
-                emit({ phase: 'active', message: waitForClick });
-                monitorClicks(signal, (point) => queueScreenClick(job, point), () => {
-                    if (job !== session) return;
-                    stop();
-                    emit({ phase: 'idle', message: '鼠标点击监听已停止，请重新点击「自动读屏」' });
-                });
+                monitorClicks(
+                    signal,
+                    () => emit({ phase: 'active', message: waitForClick }),
+                    (point) => queueScreenClick(job, point),
+                    () => {
+                        if (job !== session) return;
+                        stop();
+                        emit({ phase: 'idle', message: '鼠标点击监听已停止，请重新点击「自动读屏」' });
+                    },
+                );
             }
         } catch (error) {
             if (session !== job || signal.aborted) return;

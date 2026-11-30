@@ -99,6 +99,7 @@ static class MouseClicks
         if (hook == IntPtr.Zero) throw new Win32Exception(Marshal.GetLastWin32Error());
         try
         {
+            Console.WriteLine("{\"ready\":true}");
             int result;
             while ((result = GetMessage(out _, IntPtr.Zero, 0, 0)) > 0) { }
             if (result < 0) throw new Win32Exception(Marshal.GetLastWin32Error());

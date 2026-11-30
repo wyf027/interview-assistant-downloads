@@ -54,6 +54,7 @@ func watchClicks() {
             }
         }
     }
+    FileHandle.standardOutput.write(Data("{\"ready\":true}\n".utf8))
     application.run()
 }
 

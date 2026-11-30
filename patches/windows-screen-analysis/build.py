@@ -49,6 +49,7 @@ def build(app, helper):
     update_executable(executable, previous, digest)
     patched.replace(archive)
     shutil.copyfile(helper, resources / "screen-reader.exe")
+    shutil.copyfile(HERE / "LICENSE-MeetingCopilot.txt", app / "LICENSE-MeetingCopilot.txt")
     print(f"Patched Windows Electron archive: {digest}")
 
 

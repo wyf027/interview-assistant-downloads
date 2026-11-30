@@ -154,4 +154,3 @@ def repack(original, output, platform):
             for data in changes.values():
                 target.write(data)
     return original_digest, sha(encoded)
-
