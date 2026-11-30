@@ -1,0 +1,27 @@
+{
+  "name": "meeting-copilot",
+  "version": "0.2.0-beta.5",
+  "description": "面试助手 Windows 试用版",
+  "author": "JWM0203",
+  "build": {
+    "appId": "com.jwm0203.meetingcopilot",
+    "productName": "面试助手",
+    "electronVersion": "41.0.0",
+    "directories": { "output": "release", "buildResources": "installer-resources" },
+    "win": {
+      "artifactName": "InterviewAssistant-${version}-win-${arch}-setup.${ext}",
+      "executableName": "MeetingCopilot",
+      "signAndEditExecutable": false,
+      "target": [{ "target": "nsis", "arch": ["x64"] }]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "面试助手",
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}

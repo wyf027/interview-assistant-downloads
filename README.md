@@ -17,10 +17,10 @@
 
 | 系统 | 安装包 | 安装方法 |
 | --- | --- | --- |
-| **Windows 10 / 11（x64）** | [下载 .exe](https://github.com/wyf027/interview-assistant-downloads/releases/download/v0.2.0-beta.2-question-bank/InterviewAssistant-0.2.0-beta.2-win-x64-setup.exe) | 双击安装，再从「开始」菜单打开 |
+| **Windows 10 / 11（x64）** | [下载 Windows 读屏版 .exe](https://github.com/wyf027/interview-assistant-downloads/releases/download/v0.2.0-beta.5-windows-reader/InterviewAssistant-0.2.0-beta.5-win-x64-setup.exe) | 双击安装，再从「开始」菜单打开 |
 | **macOS 12 或更新版本（Apple 芯片）** | [下载 macOS 读屏试用版 .dmg](https://github.com/wyf027/interview-assistant-downloads/releases/download/v0.2.0-beta.3-macos-reader/InterviewAssistant-0.2.0-beta.3-mac-arm64.dmg) | 打开镜像，将「面试助手」拖到「应用程序」 |
 
-[macOS 发布说明与 SHA-256](https://github.com/wyf027/interview-assistant-downloads/releases/tag/v0.2.0-beta.3-macos-reader) · [Windows 发布说明与 SHA-256](https://github.com/wyf027/interview-assistant-downloads/releases/tag/v0.2.0-beta.2-question-bank)
+[macOS 发布说明与 SHA-256](https://github.com/wyf027/interview-assistant-downloads/releases/tag/v0.2.0-beta.3-macos-reader) · [Windows 发布说明与 SHA-256](https://github.com/wyf027/interview-assistant-downloads/releases/tag/v0.2.0-beta.5-windows-reader)
 
 Windows 安装包未进行数字签名，macOS 安装包未经过 Apple 公证。Mac 首次启动如被系统拦截，可查看 [Apple 官方说明](https://support.apple.com/zh-cn/102445)。
 
@@ -53,9 +53,9 @@ Windows 安装包未进行数字签名，macOS 安装包未经过 Apple 公证�
 
 首次打开时，选择「开始配置」→「高级配置与本地模式」。进入主窗口后点「题库」，按职位和主题选题。练题无需 API Key。
 
-### 2. 在 Mac 上使用自动读屏
+### 2. 单击分析屏幕
 
-在主窗口回答区选择作答模型并点击「自动读屏」，授权屏幕录制后切到浏览器里的公开模拟题。答案会显示在独立小窗中。可用「框选」读取一次题目。详见 [macOS 读屏使用说明](patches/macos-screen-reader/README.md)。
+在 `0.2.0-beta.5` 中，从主窗口回答区开启「自动读屏」，然后在要分析的显示器上单击，结果会显示在小窗里。配置视觉模型时使用截图，只配置文字模型时使用本机识别出的文字。详见 [Windows 使用说明](patches/windows-screen-analysis/README.md)和 [macOS 构建与使用说明](patches/macos-screen-reader/README.md)。
 
 ### 3. 配置转写和回答
 

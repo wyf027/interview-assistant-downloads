@@ -38,7 +38,7 @@ export function createReaderControls(React, jsx, jsxs) {
             type: 'range', min: '0.2', max: '1', step: '0.02', value: preferences[key],
             onChange: (event) => setPreferences({ ...preferences, [key]: Number(event.target.value) }),
         })] });
-        return jsxs('section', { className: 'mac-reader-controls', 'aria-label': '公开模拟题读屏练习', children: [
+        return jsxs('section', { className: 'mac-reader-controls', 'aria-label': '点击分析屏幕', children: [
             jsxs('div', { className: 'mac-reader-actions', children: [
                 jsxs('select', { 'aria-label': '读屏作答服务', disabled: busy, value: mode,
                     onChange: (event) => setMode(event.target.value), children: [
@@ -46,7 +46,7 @@ export function createReaderControls(React, jsx, jsxs) {
                         jsx('option', { value: 'local', children: '本机 llama.cpp' }),
                     ] }),
                 jsx('button', { className: 'btn', type: 'button', disabled: starting,
-                    title: '在浏览器的公开模拟题中练习。识别在本机进行，题目文字交给所选模型作答。',
+                    title: '单击其他应用会分析所在屏幕。视觉模型接收截图，文字模型接收本机识别出的文字。',
                     onClick: () => active ? void service.stop() : start(false),
                     children: active ? '停止读屏' : starting ? '启动中…' : '自动读屏' }),
                 !busy && jsx('button', { className: 'btn', type: 'button', onClick: () => start(true),
