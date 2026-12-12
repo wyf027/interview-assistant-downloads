@@ -131,9 +131,10 @@ try {
         assert.equal(result.code, 0, result.error);
         assert.match(JSON.parse(result.output).map(line => line.text).join(' '), /report without questions/i);
     }
-    await main.getByRole('button', { name: '题库', exact: true }).click();
-    await main.getByRole('heading', { name: '面试题库', exact: true }).waitFor();
-    assert.equal(await main.getByRole('tab').count(), 4);
+    await bankButton.click();
+    await bank.getByRole('tab', { name: 'Agent 工程师', exact: true, selected: true }).waitFor();
+    await bank.getByRole('button', { name: '朗读', exact: true }).waitFor();
+    assert.equal(await tabs.count(), 4);
     console.log('Verified Windows x64 upgrade, native runtime, clicked screenshot analysis, and question bank.');
 } finally {
     await app?.close();
