@@ -10,6 +10,8 @@ HERE = Path(__file__).resolve().parent
 VERSION = "0.2.0-beta.6"
 BLOCK_SIZE = 4 * 1024 * 1024
 MAC_BASELINE_HASH = "f1096b173b6aa0f1a585901b7c2f47ba7c1cde2f8dfcab58e0551b5e79307a0a"
+# The published beta.2 DMG also exists with the same JS bundles as the Windows release.
+MAC_SHARED_HASH = "b6056db550cd0a0a4d2d425b382afca8e27af3767046d49fdb3e6baaa42fffbf"
 RENDERERS = {"darwin": "index-CsaS3Gwe.js", "win32": "index-Dipufj3P.js"}
 
 
@@ -187,6 +189,12 @@ def update_preload(source):
 
 
 def update_renderer(source):
+    start, end = "function InterviewBank() {", "const MARK = {"
+    if source.count(start) != 1 or source.count(end) != 1:
+        raise ValueError("Unrecognized question bank renderer")
+    source = source[:source.index(start)] + '''import { createInterviewBank } from "./question-bank.mjs";
+const InterviewBank = createInterviewBank(reactExports, useT, roles, numberedSources);
+''' + source[source.index(end, source.index(start)):]
     source = replace_once(source, '  health,\n  onOpenHealth\n})', '  health,\n  onOpenHealth,\n  localAsrSetup\n})')
     source = replace_once(source, 'asr.phase === "loading" && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "tag tag-wait", children: t.status.state.loading }),',
         '''localAsrSetup?.phase === "loading" && jsxRuntimeExports.jsx("span", {
@@ -222,15 +230,16 @@ function AnswerSession({''')
 
 
 def repack(original, output, platform):
-    renderer = f"out/renderer/assets/{RENDERERS[platform]}"
     windows_assets = HERE.parent / "windows-screen-reader" / "assets.json"
-    expected = json.loads(windows_assets.read_bytes()) if platform == "win32" else {}
     with original.open("rb") as initial:
         first, header_size, _buffer, json_size = struct.unpack("<4I", initial.read(16))
         header = initial.read(json_size)
         original_digest = sha(header)
-        if first != 4 or (platform == "darwin" and original_digest != MAC_BASELINE_HASH):
+        if first != 4 or (platform == "darwin" and original_digest not in (MAC_BASELINE_HASH, MAC_SHARED_HASH)):
             raise ValueError("Use the original 0.2.0-beta.2 release app for this platform")
+        bundle = "win32" if original_digest == MAC_SHARED_HASH else platform
+        renderer = f"out/renderer/assets/{RENDERERS[bundle]}"
+        expected = json.loads(windows_assets.read_bytes()) if bundle == "win32" else {}
         tree = json.loads(header)
         start = header_size + 8
         offset = original.stat().st_size - start
@@ -250,13 +259,16 @@ def repack(original, output, platform):
             raise ValueError("Use the original 0.2.0-beta.2 release app")
         package["version"] = VERSION
         page = replace_once(read("out/renderer/index.html"), '</head>',
-                            '  <link rel="stylesheet" href="./assets/screen-reader-controls.css">\n  </head>')
+                            '  <link rel="stylesheet" href="./assets/screen-reader-controls.css">\n'
+                            '  <link rel="stylesheet" href="./assets/question-bank.css">\n  </head>')
         changes = {
             "package.json": json.dumps(package).encode(),
-            "out/main/index.js": update_main(read("out/main/index.js"), platform).encode(),
+            "out/main/index.js": update_main(read("out/main/index.js"), bundle).encode(),
             "out/preload/index.js": update_preload(read("out/preload/index.js")).encode(),
             renderer: update_renderer(read(renderer)).encode(),
             "out/renderer/index.html": page.encode(),
+            "out/renderer/assets/question-bank.mjs": (HERE / "question-bank.mjs").read_bytes(),
+            "out/renderer/assets/question-bank.css": (HERE / "question-bank.css").read_bytes(),
             "out/renderer/assets/screen-reader-controls.mjs": (HERE / "controls.mjs").read_bytes(),
             "out/renderer/assets/screen-reader-controls.css": (HERE / "controls.css").read_bytes(),
         }
